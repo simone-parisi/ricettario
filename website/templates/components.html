@@ -1,0 +1,14 @@
+{% macro image(base, variants, sizes, lazy=true) %}
+  {% if variants %}
+  {% set largest = variants[-1] %}
+  <img class="photo" src="{{ base }}{{ largest.path }}"
+       srcset="{% for variant in variants %}{{ base }}{{ variant.path }} {{ variant.width }}w{% if not loop.last %}, {% endif %}{% endfor %}"
+       sizes="{{ sizes }}" width="{{ largest.width }}" height="{{ largest.height }}"
+       alt=""{% if lazy %} loading="lazy"{% endif %} decoding="async">
+  {% endif %}
+{% endmacro %}
+{% macro favourite(slug, label) %}
+  <button class="favourite" type="button" data-favourite="{{ slug }}" aria-label="{{ label }}" aria-pressed="false" hidden>
+    <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M12 20.5 4.2 12.9a4.8 4.8 0 0 1 6.8-6.8l1 1 1-1a4.8 4.8 0 0 1 6.8 6.8Z"/></svg>
+  </button>
+{% endmacro %}

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="{{ locale }}" data-theme="{{ config.theme }}">
+<head>
+  <meta charset="utf-8">
+  {% if config.noindex %}
+  <meta name="robots" content="noindex">
+  {% endif %}
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#174957">
+  <title>{{ page_title }}{% if slug %} · {{ config.titles[lang] }}{% endif %}</title>
+  <link rel="stylesheet" href="{{ base }}css/site.css">
+  <link rel="manifest" href="{{ base }}manifest.webmanifest">
+  <link rel="icon" href="{{ base }}icons/book.svg">
+  <link rel="apple-touch-icon" href="{{ base }}icons/book-192.png">
+  <script type="module" src="{{ base }}js/site.js"></script>
+</head>
+<body data-base="{{ base }}">
+  <a class="skip" href="#content">{{ t.skip }}</a>
+  <header class="masthead">
+    {% if not slug %}<h1>{% endif %}
+    <a class="brand" href="{{ base }}{{ lang }}/"><span>{{ config.titles[lang] }}</span></a>
+    {% if not slug %}</h1>{% endif %}
+    <div class="preferences">
+      {% if slug %}
+      <button id="wake" type="button" aria-pressed="false" title="{{ t.wake_hint }}" hidden>
+        <svg aria-hidden="true" viewBox="0 0 24 28" width="22" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+          <rect x="3.5" y="1.5" width="17" height="25" rx="3"/>
+          <path d="M10 23h4"/>
+          <g class="wake-sun">
+            <circle cx="12" cy="12" r="2.7"/>
+            <path d="M12 6v1m0 10v1M6 12h1m10 0h1M8 8l.7.7m6.6 6.6.7.7M8 16l.7-.7m6.6-6.6L16 8"/>
+          </g>
+        </svg>
+        {{ t.wake }}
+      </button>
+      {% endif %}
+      <button id="mute" type="button" hidden>
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 9h4l5-4v14l-5-4H3z"/>
+          <path class="waves" d="M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>
+          <path class="silent" d="m16 9 6 6m0-6-6 6"/>
+        </svg>
+      </button>
+      {% for code, settings in config.languages.items() if code != lang %}
+      <a class="language" data-language="{{ code }}" hreflang="{{ settings.locale }}" lang="{{ settings.locale }}"
+         href="{{ base }}{{ code }}/{% if slug %}{{ slug }}/{% endif %}" title="{{ settings.name }}">
+        <img src="{{ base }}icons/languages.svg" alt="{{ settings.name }}" width="32" height="32">
+      </a>
+      {% endfor %}
+      <button id="theme" type="button" hidden>
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+          <g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g>
+          <path class="moon" d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z"/>
+        </svg>
+      </button>
+    </div>
+    {% if slug %}<p id="wake-status" role="status"></p>{% endif %}
+  </header>
+  <main class="shell" id="content">{% block body %}{% endblock %}</main>
+  <footer class="shell footer">
+    <p>© {{ config.year }} {{ config.copyright_holder | default(config.author) }} · <a href="{{ base }}software-license.txt">{{ t.source_licence }} {{ config.licenses.software }}</a> · <a href="{{ base }}content-license.txt">{{ t.content_licence }} {{ config.licenses.content }}</a> ·
+      {{ t.updated }} <time datetime="{{ built_at.isoformat() }}"{% if commit %} title="Git · {{ commit }}"{% endif %}>{{ built_at.strftime('%Y/%m/%d %H:%M %Z') }}</time>
+    </p>
+    <p id="offline" role="status" hidden></p>
+  </footer>
+  <script id="ui" type="application/json">{{ t|tojson }}</script>
+</body>
+</html>

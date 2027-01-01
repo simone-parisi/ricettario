@@ -1,0 +1,15 @@
+author: Simone
+copyright_holder: Simone Parisi
+year: 2026
+titles:
+  it: Il ricettario di Simone
+  en: Simone's Cookbook
+languages:
+  it: {name: Italiano, locale: it-IT}
+  en: {name: English, locale: en-GB}
+default_language: it
+base_path: /ricettario/
+noindex: true
+theme: system
+measurement_system: metric
+licenses: {software: MIT, content: CC BY 4.0}

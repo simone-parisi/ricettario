@@ -1,0 +1,69 @@
+name: Test and deploy cookbook
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.8.15"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install CookCLI
+        env:
+          COOK_VERSION: "0.42.0"
+        run: |
+          set -euo pipefail
+          archive="cook-${COOK_VERSION}-linux-x86_64-musl.tar.gz"
+          curl -fsSL --retry 3 "https://github.com/cooklang/cookcli/releases/download/v${COOK_VERSION}/${archive}" -o "$RUNNER_TEMP/cook.tar.gz"
+          mkdir -p "$RUNNER_TEMP/cookcli"
+          tar -xzf "$RUNNER_TEMP/cook.tar.gz" -C "$RUNNER_TEMP/cookcli"
+          binary=$(find "$RUNNER_TEMP/cookcli" -type f -name cook -print -quit)
+          test -n "$binary"
+          echo "COOKCLI=$binary" >> "$GITHUB_ENV"
+          "$binary" --version
+      - name: Install dependencies and browsers
+        run: |
+          uv sync
+          uv run playwright install --with-deps chromium firefox webkit
+      - name: Validate recipes and build
+        env:
+          REPOSITORY_NAME: ${{ github.event.repository.name }}
+        run: |
+          uv run python -m generator validate
+          base="/$REPOSITORY_NAME/"
+          if [[ "$REPOSITORY_NAME" == *.github.io ]]; then base="/"; fi
+          uv run python -m generator build --base-path "$base"
+      - name: Test generated cookbook
+        run: uv run pytest --browser chromium --browser firefox --browser webkit
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment

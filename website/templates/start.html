@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="{{ config.languages[default].locale }}">
+<head>
+  <meta charset="utf-8">
+  {% if config.noindex %}
+  <meta name="robots" content="noindex">
+  {% endif %}
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ config.titles[default] }}</title>
+  <link rel="stylesheet" href="{{ base }}css/site.css">
+  <link rel="manifest" href="{{ base }}manifest.webmanifest">
+  <script type="module" src="{{ base }}js/start.js"></script>
+</head>
+<body data-base="{{ base }}" data-default="{{ default }}">
+  <h1 class="brand"><span>{{ config.titles[default] }}</span></h1>
+  <main class="shell collection-hero">
+
+    <nav class="languages">
+      {% for lang, settings in config.languages.items() %}<a data-language="{{ lang }}" lang="{{ settings.locale }}" href="{{ base }}{{ lang }}/">{{ settings.name }}</a>{% endfor %}
+    </nav>
+  </main>
+</body>
+</html>

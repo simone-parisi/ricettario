@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% from "components.html" import image, favourite %}
+{% block body %}
+<a class="back" href="{{ base }}{{ lang }}/">← {{ t.back }}</a>
+{% if source != lang %}<p class="fallback">{{ t.fallback }} <span lang="{{ content_locale }}">{{ config.languages[source].name }}</span>.</p>{% endif %}
+<article>
+  <button type="button" id="stop-alarm" hidden>{{ t.stop_alarm }}</button>
+  <header class="recipe-heading">
+    {% if recipe.category %}<p class="eyebrow" lang="{{ content_locale }}">{{ recipe.category }}</p>{% endif %}
+    <h1 lang="{{ content_locale }}">{{ recipe.title }}</h1>
+    {% if recipe.description %}<p class="dek" lang="{{ content_locale }}">{{ recipe.description }}</p>{% endif %}
+    <dl class="timings">
+      {% for key in ['prep', 'cook'] %}{% if recipe[key] is not none %}
+      <div><dt>{{ t[key] }}</dt><dd lang="{{ content_locale }}">{{ recipe[key] }}</dd></div>
+      {% endif %}{% endfor %}
+    </dl>
+    <div class="actions">
+      {{ favourite(slug, t.favourite) }}
+      <button id="print" type="button" hidden>{{ t.print }}</button>
+      {% if photos.values()|select|list %}<button id="print-text" type="button" hidden>{{ t.print_text }}</button>{% endif %}
+    </div>
+  </header>
+  {{ image(base, photos.cover, '(max-width: 740px) 94vw, 768px', false) }}
+  <div class="recipe-grid">
+    <div>
+      <section aria-labelledby="ingredients-title" id="ingredients">
+        <h2 id="ingredients-title">{{ t.ingredients }}</h2>
+        <noscript><p>{{ t.portions }} · {{ recipe.servings }}</p></noscript>
+        <div id="portions" class="portions" hidden>
+          <label for="servings">{{ t.portions }}</label>
+          <div class="stepper">
+            <button type="button" data-delta="-1" aria-label="{{ t.less }}">−</button>
+            <input id="servings" type="number" min="0.01" max="1000000" step="0.01" inputmode="decimal" value="{{ recipe.servings }}">
+            <button type="button" data-delta="1" aria-label="{{ t.more }}">+</button>
+          </div>
+          <output id="actual-servings" aria-live="polite"></output>
+          <div class="multipliers">
+            {% for factor, label in [(1.5,'1½'), (2,'2')] %}
+            <button type="button" data-factor="{{ factor }}" aria-pressed="false">{{ label }}×</button>
+            {% endfor %}
+          </div>
+          <details>
+            <summary>{{ t.scale }}</summary>
+            <form id="reference-form">
+              <label>{{ t.ingredient }} <select id="reference" required></select></label>
+              <label>{{ t.amount }} <input id="available" type="number" min="0" step="any" inputmode="decimal" required></label>
+              <label id="reference-unit-label">{{ t.unit }} <select id="reference-unit"></select></label>
+              <button id="apply" type="submit">{{ t.apply }}</button>
+              <p id="reference-status" role="status"></p>
+            </form>
+          </details>
+        </div>
+        <ul class="ingredients">
+          {% for ingredient in ingredient_list %}
+          <li><label class="ingredient-check">
+            <input type="checkbox" data-check="{{ loop.index0 }}" hidden>
+            <span><span lang="{{ content_locale }}">{{ ingredient.name }}{% if ingredient.note %} ({{ ingredient.note }}){% endif %}</span>
+            {% if ingredient.optional %}<small> · {{ t.optional }}</small>{% endif %}</span>
+            {% if ingredient.quantity %}<strong data-list-quantity="{{ loop.index0 }}" lang="{{ content_locale }}">{{ ingredient.quantity|amount(content_locale) }}</strong>{% endif %}
+          </label></li>
+          {% endfor %}
+        </ul>
+      </section>
+      {% if recipe.equipment %}
+      <section class="equipment"><h2>{{ t.equipment }}</h2><ul lang="{{ content_locale }}">
+        {% for item in recipe.equipment %}<li>{{ item }}</li>{% endfor %}
+      </ul></section>
+      {% endif %}
+    </div>
+    <div>
+      <section aria-labelledby="method-title">
+        <h2 id="method-title">{{ t.method }}</h2>
+        <ol class="method">
+          {% for step in recipe.steps %}
+          <li>
+            {% if step.heading %}<h3 lang="{{ content_locale }}">{{ step.heading }}</h3>{% endif %}
+            <p lang="{{ content_locale }}">
+            {%- for token in step.tokens -%}
+              {%- if 'ingredient' in token -%}
+                {{ token.text }}{% set q = recipe.ingredients[token.ingredient].quantity %}{% if q %} (<strong data-quantity="{{ token.ingredient }}">{{ q|amount(content_locale) }}</strong>){% endif %}
+              {%- elif token.timer -%}
+                {{ token.quantity|amount(content_locale) or token.text }}{% if token.seconds %} <button type="button" class="timer" data-seconds="{{ token.seconds }}" aria-label="{{ t.start_timer }} · {{ token.quantity|amount(content_locale) }}" hidden>{{ t.start_timer }}</button><span class="timer-status" role="status"></span>{% endif %}
+              {%- elif token.quantity -%}
+                {{ token.quantity|amount(content_locale) }}
+              {%- else -%}
+                {{ token.text }}
+              {%- endif -%}
+            {%- endfor -%}
+            </p>
+            {{ image(base, photos['step-' ~ loop.index], '(max-width: 740px) 90vw, 620px') }}
+          </li>
+          {% endfor %}
+        </ol>
+      </section>
+      {% if recipe.notes %}<section class="notes"><h2>{{ t.notes }}</h2>
+        {% for note in recipe.notes %}<p lang="{{ content_locale }}">{{ note }}</p>{% endfor %}
+      </section>{% endif %}
+    </div>
+  </div>
+</article>
+<script type="application/json" id="recipe-data">{{ {'slug': slug, 'source': source, 'locale': content_locale, 'servings': recipe.servings, 'ingredients': recipe.ingredients, 'ingredientList': ingredient_list}|tojson }}</script>
+{% endblock %}

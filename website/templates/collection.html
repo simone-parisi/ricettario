@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "components.html" import image, favourite %}
+{% block body %}
+<section class="collection-hero">
+  <p class="eyebrow">{{ config.author }}</p>
+  <p>{{ t.intro }}</p>
+</section>
+<section class="collection" aria-labelledby="collection-title">
+  <h2 id="collection-title">{{ t.collection }}</h2>
+  <form id="filters" class="filters" hidden>
+    <label class="search"><span class="sr-only">{{ t.search }}</span><input id="search" type="search" placeholder="{{ t.search }}"></label>
+    <label>{{ t.category }} <select id="category"><option value="">{{ t.all }}</option>
+      {% for category in categories %}<option>{{ category }}</option>{% endfor %}
+    </select></label>
+    <label>{{ t.tag }} <select id="tag"><option value="">{{ t.all_tags }}</option>
+      {% for tag in tags %}<option>{{ tag }}</option>{% endfor %}
+    </select></label>
+    <label class="check"><input id="only-favourites" type="checkbox"> {{ t.favourites }}</label>
+  </form>
+  <p id="empty" role="status" hidden>{{ t.empty }}</p>
+  <ul id="recipes" class="recipe-list">
+    {% for entry in entries %}
+    {% set r = entry.recipe %}
+    <li class="recipe-row" data-slug="{{ entry.slug }}" data-title="{{ r.title }}" data-category="{{ r.category }}" data-tags="{{ r.tags|tojson|forceescape }}" data-search="{{ ([r.title] + r.tags + (r.ingredients|map(attribute='name')|list))|join(' ') }}">
+      {{ image(base, entry.photos.cover, '(max-width: 650px) 25vw, 150px') }}
+      <div>
+        {% if r.category %}<p class="eyebrow" lang="{{ entry.content_locale }}">{{ r.category }}</p>{% endif %}
+        <h3 lang="{{ entry.content_locale }}"><a href="{{ base }}{{ lang }}/{{ entry.slug }}/">{{ r.title }}</a></h3>
+        {% if r.description %}<p class="dek" lang="{{ entry.content_locale }}">{{ r.description }}</p>{% endif %}
+        {% if entry.source != lang %}<p class="fallback">{{ t.fallback }} <span lang="{{ entry.content_locale }}">{{ config.languages[entry.source].name }}</span>.</p>{% endif %}
+      </div>
+      {{ favourite(entry.slug, t.favourite ~ ' · ' ~ r.title) }}
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endblock %}
